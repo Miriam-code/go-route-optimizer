@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="Route Club demo">
+  <node id="101" lat="48.8865" lon="2.3431" />
+  <node id="102" lat="48.8872" lon="2.3460" />
+  <node id="103" lat="48.8857" lon="2.3484" />
+  <node id="104" lat="48.8838" lon="2.3468" />
+  <node id="105" lat="48.8845" lon="2.3428" />
+  <way id="201">
+    <nd ref="101"/><nd ref="102"/><nd ref="103"/>
+    <tag k="highway" v="residential"/>
+  </way>
+  <way id="202">
+    <nd ref="103"/><nd ref="104"/><nd ref="105"/><nd ref="101"/>
+    <tag k="highway" v="residential"/>
+  </way>
+  <way id="203">
+    <nd ref="102"/><nd ref="104"/>
+    <tag k="highway" v="service"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+</osm>

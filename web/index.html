@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6ecdf">
+    <title>Route Club — atelier de tournées</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="paper-grain" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Route Club, accueil">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-name">route <b>club</b></span>
+      </a>
+      <div class="topbar-center"><span class="topbar-dot"></span> ATELIER DE TOURNÉES <span class="topbar-divider">/</span> ÉDITION 01</div>
+      <div id="connectionStatus" class="connection-status"><span class="status-light"></span><span>Connexion…</span></div>
+    </header>
+
+    <main class="workspace">
+      <section class="intro-row">
+        <div>
+          <p class="eyebrow"><span class="eyebrow-star">✳</span> PLANIFICATION DU JOUR</p>
+          <h1>La tournée <em>parfaite.</em></h1>
+        </div>
+        <div class="date-stamp"><span>ROUTE SHEET</span><strong id="todayStamp">27 NOV 2026</strong><small>NO. 001</small></div>
+      </section>
+
+      <div class="dashboard-grid">
+        <aside class="setup-panel" aria-labelledby="setupTitle">
+          <div class="panel-heading">
+            <span class="step-number">01</span>
+            <div><p class="section-kicker">VOTRE RÉSEAU</p><h2 id="setupTitle">Préparer le trajet</h2></div>
+            <span class="heading-flower" aria-hidden="true">✿</span>
+          </div>
+
+          <div class="demo-banner">
+            <span class="demo-spark" aria-hidden="true">✦</span>
+            <div><strong>Un petit tour de démo ?</strong><span>Le réseau de Montmartre est prêt.</span></div>
+            <button type="button" id="loadDemoButton" class="text-action">CHARGER <span aria-hidden="true">↗</span></button>
+          </div>
+
+          <form id="routeForm">
+            <label class="field-label" for="mapFile">CARTE OPENSTREETMAP <span>XML</span></label>
+            <label class="file-drop" for="mapFile" id="fileDrop">
+              <span class="file-icon" aria-hidden="true">＋</span>
+              <span class="file-copy"><strong id="fileName">Déposer un fichier .osm</strong><small>ou parcourir vos fichiers</small></span>
+              <span class="file-browse">PARCOURIR</span>
+              <input id="mapFile" name="map" type="file" accept=".osm,.xml,application/xml,text/xml" required>
+            </label>
+
+            <div class="field-grid">
+              <div class="field-wrap">
+                <label class="field-label" for="depotId">DÉPÔT <span class="label-mark">A</span></label>
+                <input id="depotId" name="depot" class="text-input" inputmode="numeric" autocomplete="off" placeholder="Ex. 123456" required>
+              </div>
+              <div class="field-wrap stop-count-wrap">
+                <label class="field-label">LIVRAISONS <span class="label-mark mint">B</span></label>
+                <div class="stop-count"><strong id="stopCount">0</strong><span>points</span></div>
+              </div>
+            </div>
+
+            <div class="field-wrap">
+              <label class="field-label" for="stopIds">POINTS DE LIVRAISON <span class="field-hint">ID OSM</span></label>
+              <textarea id="stopIds" name="stops" class="text-input stop-input" rows="3" placeholder="Un identifiant par ligne ou séparé par une virgule" required></textarea>
+              <div class="field-footnote"><span class="tiny-spark">✳</span> Les points doivent exister dans le réseau importé.</div>
+            </div>
+
+            <div class="field-wrap algorithm-wrap">
+              <span class="field-label">PETITE TOUCHE FINALE</span>
+              <div class="choice-row" role="radiogroup" aria-label="Amélioration de tournée">
+                <label class="choice"><input type="radio" name="improvement" value="none"><span>Voisin<br><small>RAPIDE</small></span></label>
+                <label class="choice"><input type="radio" name="improvement" value="2-opt" checked><span>2-opt<br><small>ÉCHANGE</small></span></label>
+                <label class="choice"><input type="radio" name="improvement" value="or-opt"><span>Or-opt<br><small>INSERTION</small></span></label>
+              </div>
+            </div>
+
+            <button class="primary-button" type="submit" id="runButton">
+              <span class="button-label">CALCULER LA TOURNÉE</span><span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+            <p class="form-error" id="formError" role="alert" hidden></p>
+          </form>
+          <div class="panel-bottom"><span>DONNÉES LOCALES</span><span class="bottom-flower" aria-hidden="true">✿</span><span>GO ROUTE OPTIMIZER</span></div>
+        </aside>
+
+        <section class="results-panel" aria-labelledby="resultsTitle">
+          <div class="results-topline">
+            <div><p class="section-kicker">VOTRE FEUILLE DE ROUTE</p><h2 id="resultsTitle">Prête à partir</h2></div>
+            <div class="algorithm-tag" id="algorithmTag"><span class="tag-star">✳</span> DÉMO</div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric metric-distance"><span class="metric-label">DISTANCE TOTALE</span><div class="metric-value"><strong id="distanceValue">—</strong><span>km</span></div><div class="metric-rule"></div></div>
+            <div class="metric"><span class="metric-label">ARRÊTS</span><div class="metric-value"><strong id="deliveryValue">—</strong><span>livraisons</span></div><div class="metric-rule mint-rule"></div></div>
+            <div class="metric"><span class="metric-label">DÉPART / RETOUR</span><div class="metric-value"><strong id="depotValue">—</strong><span>dépôt</span></div><div class="metric-rule yellow-rule"></div></div>
+          </div>
+
+          <div class="route-card">
+            <div class="route-card-head"><div><span class="route-card-icon" aria-hidden="true">↗</span><h3>Ordre de passage</h3></div><span class="route-count" id="routeCount">— ÉTAPES</span></div>
+            <div class="route-art" aria-label="Schéma de l’ordre des arrêts, non géographique">
+              <canvas id="routeCanvas" width="900" height="176"></canvas>
+              <span class="art-caption">ORDRE DE VISITE <i>•</i> NON GÉOGRAPHIQUE</span>
+            </div>
+            <ol class="stop-list" id="stopList"></ol>
+            <div class="route-card-foot"><span class="foot-check" aria-hidden="true">✓</span><span id="routeValidity">En attente d’une tournée</span><span class="foot-distance" id="routeFootDistance">— km</span></div>
+          </div>
+
+          <div class="results-footer"><span>CALCUL SUR DISTANCES ROUTIÈRES</span><span class="footer-ornament" aria-hidden="true">✳ &nbsp; ✳ &nbsp; ✳</span><span>ROUTE CLUB <b>·</b> PARIS</span></div>
+        </section>
+      </div>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
