@@ -1,0 +1,26 @@
+{
+  "name": "demo",
+  "map": "web/demo.osm",
+  "seed": 1,
+  "depot": 101,
+  "customers": [
+    {
+      "node": 102,
+      "demand": 6
+    },
+    {
+      "node": 103,
+      "demand": 3
+    },
+    {
+      "node": 104,
+      "demand": 5
+    },
+    {
+      "node": 105,
+      "demand": 2
+    }
+  ],
+  "vehicles": 2,
+  "capacity": 10
+}

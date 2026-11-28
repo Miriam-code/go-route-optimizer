@@ -1,0 +1,170 @@
+{
+  "name": "grid-tight",
+  "map": "data/grid-25x25.osm",
+  "seed": 3,
+  "depot": 313,
+  "customers": [
+    {
+      "node": 24,
+      "demand": 6
+    },
+    {
+      "node": 25,
+      "demand": 14
+    },
+    {
+      "node": 26,
+      "demand": 14
+    },
+    {
+      "node": 54,
+      "demand": 10
+    },
+    {
+      "node": 92,
+      "demand": 19
+    },
+    {
+      "node": 99,
+      "demand": 6
+    },
+    {
+      "node": 110,
+      "demand": 7
+    },
+    {
+      "node": 134,
+      "demand": 14
+    },
+    {
+      "node": 143,
+      "demand": 20
+    },
+    {
+      "node": 152,
+      "demand": 11
+    },
+    {
+      "node": 156,
+      "demand": 17
+    },
+    {
+      "node": 173,
+      "demand": 7
+    },
+    {
+      "node": 174,
+      "demand": 20
+    },
+    {
+      "node": 176,
+      "demand": 18
+    },
+    {
+      "node": 203,
+      "demand": 15
+    },
+    {
+      "node": 217,
+      "demand": 14
+    },
+    {
+      "node": 237,
+      "demand": 13
+    },
+    {
+      "node": 243,
+      "demand": 20
+    },
+    {
+      "node": 278,
+      "demand": 7
+    },
+    {
+      "node": 279,
+      "demand": 15
+    },
+    {
+      "node": 282,
+      "demand": 19
+    },
+    {
+      "node": 283,
+      "demand": 20
+    },
+    {
+      "node": 312,
+      "demand": 14
+    },
+    {
+      "node": 317,
+      "demand": 13
+    },
+    {
+      "node": 320,
+      "demand": 9
+    },
+    {
+      "node": 351,
+      "demand": 19
+    },
+    {
+      "node": 353,
+      "demand": 9
+    },
+    {
+      "node": 414,
+      "demand": 5
+    },
+    {
+      "node": 424,
+      "demand": 9
+    },
+    {
+      "node": 433,
+      "demand": 19
+    },
+    {
+      "node": 437,
+      "demand": 19
+    },
+    {
+      "node": 490,
+      "demand": 6
+    },
+    {
+      "node": 501,
+      "demand": 18
+    },
+    {
+      "node": 504,
+      "demand": 15
+    },
+    {
+      "node": 512,
+      "demand": 14
+    },
+    {
+      "node": 537,
+      "demand": 6
+    },
+    {
+      "node": 563,
+      "demand": 10
+    },
+    {
+      "node": 600,
+      "demand": 12
+    },
+    {
+      "node": 611,
+      "demand": 12
+    },
+    {
+      "node": 625,
+      "demand": 12
+    }
+  ],
+  "vehicles": 10,
+  "capacity": 60
+}

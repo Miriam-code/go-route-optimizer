@@ -1,0 +1,58 @@
+{
+  "name": "grid-small",
+  "map": "data/grid-10x10.osm",
+  "seed": 1,
+  "depot": 46,
+  "customers": [
+    {
+      "node": 1,
+      "demand": 6
+    },
+    {
+      "node": 20,
+      "demand": 9
+    },
+    {
+      "node": 23,
+      "demand": 6
+    },
+    {
+      "node": 35,
+      "demand": 2
+    },
+    {
+      "node": 36,
+      "demand": 6
+    },
+    {
+      "node": 45,
+      "demand": 8
+    },
+    {
+      "node": 51,
+      "demand": 8
+    },
+    {
+      "node": 58,
+      "demand": 1
+    },
+    {
+      "node": 60,
+      "demand": 1
+    },
+    {
+      "node": 69,
+      "demand": 6
+    },
+    {
+      "node": 81,
+      "demand": 1
+    },
+    {
+      "node": 95,
+      "demand": 3
+    }
+  ],
+  "vehicles": 3,
+  "capacity": 24
+}

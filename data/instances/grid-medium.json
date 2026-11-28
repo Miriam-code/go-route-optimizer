@@ -1,0 +1,250 @@
+{
+  "name": "grid-medium",
+  "map": "data/grid-25x25.osm",
+  "seed": 2,
+  "depot": 313,
+  "customers": [
+    {
+      "node": 7,
+      "demand": 6
+    },
+    {
+      "node": 26,
+      "demand": 4
+    },
+    {
+      "node": 40,
+      "demand": 3
+    },
+    {
+      "node": 45,
+      "demand": 4
+    },
+    {
+      "node": 49,
+      "demand": 9
+    },
+    {
+      "node": 52,
+      "demand": 8
+    },
+    {
+      "node": 57,
+      "demand": 1
+    },
+    {
+      "node": 69,
+      "demand": 9
+    },
+    {
+      "node": 71,
+      "demand": 6
+    },
+    {
+      "node": 73,
+      "demand": 9
+    },
+    {
+      "node": 83,
+      "demand": 8
+    },
+    {
+      "node": 86,
+      "demand": 1
+    },
+    {
+      "node": 114,
+      "demand": 5
+    },
+    {
+      "node": 117,
+      "demand": 8
+    },
+    {
+      "node": 132,
+      "demand": 2
+    },
+    {
+      "node": 141,
+      "demand": 7
+    },
+    {
+      "node": 164,
+      "demand": 4
+    },
+    {
+      "node": 169,
+      "demand": 4
+    },
+    {
+      "node": 174,
+      "demand": 5
+    },
+    {
+      "node": 184,
+      "demand": 5
+    },
+    {
+      "node": 205,
+      "demand": 1
+    },
+    {
+      "node": 227,
+      "demand": 4
+    },
+    {
+      "node": 242,
+      "demand": 7
+    },
+    {
+      "node": 257,
+      "demand": 4
+    },
+    {
+      "node": 269,
+      "demand": 10
+    },
+    {
+      "node": 273,
+      "demand": 6
+    },
+    {
+      "node": 277,
+      "demand": 7
+    },
+    {
+      "node": 280,
+      "demand": 2
+    },
+    {
+      "node": 294,
+      "demand": 2
+    },
+    {
+      "node": 303,
+      "demand": 1
+    },
+    {
+      "node": 314,
+      "demand": 5
+    },
+    {
+      "node": 340,
+      "demand": 8
+    },
+    {
+      "node": 342,
+      "demand": 6
+    },
+    {
+      "node": 347,
+      "demand": 5
+    },
+    {
+      "node": 355,
+      "demand": 7
+    },
+    {
+      "node": 356,
+      "demand": 9
+    },
+    {
+      "node": 360,
+      "demand": 9
+    },
+    {
+      "node": 368,
+      "demand": 10
+    },
+    {
+      "node": 378,
+      "demand": 10
+    },
+    {
+      "node": 410,
+      "demand": 2
+    },
+    {
+      "node": 415,
+      "demand": 10
+    },
+    {
+      "node": 418,
+      "demand": 4
+    },
+    {
+      "node": 442,
+      "demand": 10
+    },
+    {
+      "node": 448,
+      "demand": 7
+    },
+    {
+      "node": 485,
+      "demand": 9
+    },
+    {
+      "node": 496,
+      "demand": 2
+    },
+    {
+      "node": 497,
+      "demand": 2
+    },
+    {
+      "node": 503,
+      "demand": 7
+    },
+    {
+      "node": 505,
+      "demand": 9
+    },
+    {
+      "node": 509,
+      "demand": 2
+    },
+    {
+      "node": 516,
+      "demand": 6
+    },
+    {
+      "node": 525,
+      "demand": 5
+    },
+    {
+      "node": 526,
+      "demand": 1
+    },
+    {
+      "node": 527,
+      "demand": 2
+    },
+    {
+      "node": 540,
+      "demand": 4
+    },
+    {
+      "node": 544,
+      "demand": 3
+    },
+    {
+      "node": 563,
+      "demand": 1
+    },
+    {
+      "node": 566,
+      "demand": 2
+    },
+    {
+      "node": 570,
+      "demand": 9
+    },
+    {
+      "node": 615,
+      "demand": 5
+    }
+  ],
+  "vehicles": 6,
+  "capacity": 68
+}
