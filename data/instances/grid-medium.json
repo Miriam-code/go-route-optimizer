@@ -1,5 +1,4 @@
 {
-  "name": "grid-medium",
   "map": "data/grid-25x25.osm",
   "seed": 2,
   "depot": 313,

@@ -1,5 +1,4 @@
 {
-  "name": "grid-tight",
   "map": "data/grid-25x25.osm",
   "seed": 3,
   "depot": 313,

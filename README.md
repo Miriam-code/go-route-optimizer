@@ -85,23 +85,23 @@ En cas de succès, la réponse JSON comprend `order` (dépôt en première et de
 
 ## A*, VRP et jeux de test
 
-**A\*** (`shortestpath.AStar`) utilise la distance haversine entre les coordonnées OSM du nœud courant et de la cible. Les arêtes importées étant pondérées par cette même distance (même rayon terrestre), l’heuristique est admissible et cohérente : A* renvoie la même distance que Dijkstra en explorant moins de nœuds. `Result.Expanded` permet de comparer le nombre de nœuds traités ; `go test ./internal/shortestpath -bench .` compare les temps sur des requêtes aléatoires identiques.
+**A\*** (`shortestpath.AStar`) guide la recherche avec la distance à vol d'oiseau jusqu'à la cible. Il trouve la même distance que Dijkstra en explorant moins de nœuds (`Result.Expanded`). Comparaison : `go test ./internal/shortestpath -bench .`
 
-**VRP** (`vrp.ClarkeWright`) part d’une tournée dépôt → client → dépôt par client, puis fusionne les tournées par économies décroissantes `s(i,j) = d(i,0) + d(0,j) − d(i,j)` tant que la capacité est respectée. Les distances pouvant être asymétriques (sens uniques), une fusion relie toujours la fin d’une tournée au début d’une autre, sans inversion. Sont signalés : demande supérieure à la capacité, client inaccessible depuis ou vers le dépôt, demande totale impossible à servir avec la flotte (`ErrInfeasible`), et heuristique ayant produit plus de tournées que de véhicules (`ErrTooManyRoutes`).
+**VRP** (`vrp.ClarkeWright`) part d'une tournée par client puis fusionne les tournées selon les plus grandes économies `s(i,j) = d(i,0) + d(0,j) − d(i,j)`, sans dépasser la capacité. À cause des sens uniques, on relie seulement la fin d'une tournée au début d'une autre. Les instances impossibles renvoient `ErrInfeasible`.
 
-**Jeux de test** : `instance.Generate` tire, avec une graine fixe, des clients parmi les nœuds atteignables depuis le dépôt et pouvant y revenir, avec des demandes aléatoires. Par défaut, le dépôt est le nœud le plus proche du barycentre et la capacité laisse environ 25 % de marge.
+**Jeux de test** (`instance.Generate`) : clients tirés au hasard (graine fixe) parmi les nœuds accessibles depuis le dépôt et pouvant y revenir. Le dépôt par défaut est le nœud le plus proche du centre.
 
 ```sh
-go run ./cmd/gen-instances grid -rows 25 -cols 25 -oneway 0.25 -jitter 0.3 -seed 2 -out data/grid-25x25.osm
-go run ./cmd/gen-instances instance -map data/grid-25x25.osm -customers 60 -vehicles 6 -seed 2 -name grid-medium -out data/instances/grid-medium.json
+go run ./cmd/gen-instances grid -rows 25 -cols 25 -oneway 0.25 -seed 2 -out data/grid-25x25.osm
+go run ./cmd/gen-instances instance -map data/grid-25x25.osm -customers 60 -vehicles 6 -seed 2 -out data/instances/grid-medium.json
 ```
 
 | Instance | Carte | Clients | Véhicules | Capacité |
 |---|---|---|---|---|
 | `demo.json` | `web/demo.osm` | 4 | 2 | 10 |
-| `grid-small.json` | `data/grid-10x10.osm` | 12 | 3 | auto (24) |
-| `grid-medium.json` | `data/grid-25x25.osm` | 60 | 6 | auto (68) |
-| `grid-tight.json` | `data/grid-25x25.osm` | 40 | 10 | 60 (marge faible) |
+| `grid-small.json` | `data/grid-10x10.osm` | 12 | 3 | 24 |
+| `grid-medium.json` | `data/grid-25x25.osm` | 60 | 6 | 68 |
+| `grid-tight.json` | `data/grid-25x25.osm` | 40 | 10 | 60 |
 
 ## Tests
 

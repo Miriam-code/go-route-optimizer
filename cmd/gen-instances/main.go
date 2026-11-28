@@ -1,14 +1,12 @@
-// Commande gen-instances : génère des réseaux en damier et des jeux de test
-// (dépôt, points de livraison, demandes) reproductibles.
+// gen-instances génère des cartes en quadrillage et des jeux de test.
 //
-//	go run ./cmd/gen-instances grid -rows 20 -cols 20 -oneway 0.2 -out data/grid-20x20.osm
-//	go run ./cmd/gen-instances instance -map data/grid-20x20.osm -customers 30 -seed 1 -out data/instances/x.json
+//	go run ./cmd/gen-instances grid -rows 10 -cols 10 -out data/grid-10x10.osm
+//	go run ./cmd/gen-instances instance -map data/grid-10x10.osm -customers 12 -out data/instances/grid-small.json
 package main
 
 import (
 	"flag"
 	"fmt"
-	"io"
 	"os"
 
 	"go-route-optimizer/internal/graph"
@@ -17,88 +15,72 @@ import (
 )
 
 func main() {
-	if err := run(os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "gen-instances:", err)
-		os.Exit(1)
+	if len(os.Args) < 2 {
+		fail("usage: gen-instances grid|instance [options]")
 	}
-}
-
-func run(args []string, stdout io.Writer) error {
-	if len(args) == 0 {
-		return fmt.Errorf("usage: gen-instances grid|instance [flags]")
-	}
-	switch args[0] {
+	switch os.Args[1] {
 	case "grid":
-		return runGrid(args[1:], stdout)
+		grid(os.Args[2:])
 	case "instance":
-		return runInstance(args[1:], stdout)
+		generate(os.Args[2:])
 	default:
-		return fmt.Errorf("unknown command %q (expected grid or instance)", args[0])
+		fail("unknown command " + os.Args[1])
 	}
 }
 
-func runGrid(args []string, stdout io.Writer) error {
-	flags := flag.NewFlagSet("grid", flag.ContinueOnError)
-	options := instance.GridOptions{}
-	flags.IntVar(&options.Rows, "rows", 10, "number of rows")
-	flags.IntVar(&options.Cols, "cols", 10, "number of columns")
-	flags.Float64Var(&options.SpacingMeters, "spacing", 100, "distance between intersections in meters")
-	flags.Float64Var(&options.OneWayRatio, "oneway", 0, "share of one-way streets (0-1)")
-	flags.Float64Var(&options.Jitter, "jitter", 0, "random node displacement, fraction of spacing")
-	flags.Int64Var(&options.Seed, "seed", 1, "random seed")
-	out := flags.String("out", "", "output .osm file (default stdout)")
-	if err := flags.Parse(args); err != nil {
-		return err
+func grid(args []string) {
+	flags := flag.NewFlagSet("grid", flag.ExitOnError)
+	rows := flags.Int("rows", 10, "number of rows")
+	cols := flags.Int("cols", 10, "number of columns")
+	oneWay := flags.Float64("oneway", 0, "share of one-way streets (0-1)")
+	seed := flags.Int64("seed", 1, "random seed")
+	out := flags.String("out", "grid.osm", "output file")
+	flags.Parse(args)
+
+	file, err := os.Create(*out)
+	if err != nil {
+		fail(err.Error())
 	}
-	return withOutput(*out, stdout, func(writer io.Writer) error {
-		return instance.WriteGridOSM(writer, options)
-	})
+	defer file.Close()
+	if err := instance.WriteGridOSM(file, *rows, *cols, *oneWay, *seed); err != nil {
+		fail(err.Error())
+	}
 }
 
-func runInstance(args []string, stdout io.Writer) error {
-	flags := flag.NewFlagSet("instance", flag.ContinueOnError)
+func generate(args []string) {
+	flags := flag.NewFlagSet("instance", flag.ExitOnError)
 	options := instance.Options{}
-	mapPath := flags.String("map", "", "OSM XML map (required)")
-	depot := flags.Int64("depot", 0, "depot OSM node id (default: node closest to the center)")
-	flags.StringVar(&options.Name, "name", "", "instance name")
-	flags.IntVar(&options.Customers, "customers", 10, "number of delivery points")
-	flags.IntVar(&options.MinDemand, "min-demand", 1, "minimum demand per customer")
-	flags.IntVar(&options.MaxDemand, "max-demand", 10, "maximum demand per customer")
+	mapPath := flags.String("map", "", "OSM map (required)")
+	depot := flags.Int64("depot", 0, "depot node (0 = center of the map)")
+	flags.IntVar(&options.Customers, "customers", 10, "number of customers")
+	flags.IntVar(&options.MinDemand, "min-demand", 1, "minimum demand")
+	flags.IntVar(&options.MaxDemand, "max-demand", 10, "maximum demand")
 	flags.IntVar(&options.Vehicles, "vehicles", 3, "number of vehicles")
-	flags.IntVar(&options.Capacity, "capacity", 0, "vehicle capacity (0: automatic, ~25% slack)")
+	flags.IntVar(&options.Capacity, "capacity", 0, "vehicle capacity (0 = automatic)")
 	flags.Int64Var(&options.Seed, "seed", 1, "random seed")
-	out := flags.String("out", "", "output .json file (default stdout)")
-	if err := flags.Parse(args); err != nil {
-		return err
-	}
-	if *mapPath == "" {
-		return fmt.Errorf("-map is required")
-	}
-	options.Map = *mapPath
-	options.Depot = graph.NodeID(*depot)
+	out := flags.String("out", "instance.json", "output file")
+	flags.Parse(args)
 
 	network, err := osm.LoadFile(*mapPath)
 	if err != nil {
-		return err
+		fail(err.Error())
 	}
-	generated, err := instance.Generate(network, options)
+	options.Map = *mapPath
+	options.Depot = graph.NodeID(*depot)
+	result, err := instance.Generate(network, options)
 	if err != nil {
-		return err
+		fail(err.Error())
 	}
-	return withOutput(*out, stdout, generated.Write)
+
+	file, err := os.Create(*out)
+	if err != nil {
+		fail(err.Error())
+	}
+	defer file.Close()
+	result.Write(file)
 }
 
-func withOutput(path string, stdout io.Writer, write func(io.Writer) error) error {
-	if path == "" {
-		return write(stdout)
-	}
-	file, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	if err := write(file); err != nil {
-		file.Close()
-		return err
-	}
-	return file.Close()
+func fail(message string) {
+	fmt.Fprintln(os.Stderr, message)
+	os.Exit(1)
 }

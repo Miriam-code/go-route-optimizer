@@ -1,8 +1,7 @@
 {
-  "name": "grid-small",
   "map": "data/grid-10x10.osm",
   "seed": 1,
-  "depot": 46,
+  "depot": 56,
   "customers": [
     {
       "node": 1,
@@ -29,7 +28,7 @@
       "demand": 8
     },
     {
-      "node": 51,
+      "node": 50,
       "demand": 8
     },
     {
