@@ -107,6 +107,41 @@ go run ./cmd/gen-instances instance -map data/grid-25x25.osm -customers 60 -vehi
 | `grid-medium.json` | `data/grid-25x25.osm` | 60 | 6 | 68 |
 | `grid-tight.json` | `data/grid-25x25.osm` | 40 | 10 | 60 |
 
+## Ligne de commande
+
+`cmd/optimizer` propose les commandes de la spec (§7) : `route`, `tsp`, `vrp` et `benchmark` (voir « Banc d'essai »). `optimizer <commande> -h` liste les options.
+
+Un point est soit un identifiant de nœud OSM, soit des coordonnées `lat,lon`. Les coordonnées sont rattachées au nœud routier le plus proche à vol d'oiseau (`distance.Snap`, parcours linéaire des nœuds en O(V)), et la distance de rattachement est affichée. Deux points rattachés au même nœud sont refusés.
+
+```sh
+# Plus court chemin (Dijkstra ou A*) : chemin, distance, statut, nœuds explorés, temps
+go run ./cmd/optimizer route -map data/lyon-medium.osm -from 45.7578,4.8320 -to 45.7606,4.8597 -algorithm astar
+
+# TSP : plus proche voisin ou exact (Held-Karp, 16 clients max), amélioration facultative
+go run ./cmd/optimizer tsp -map data/grid-10x10.osm -depot 56 -stops 1,10,91,100 -improve 2-opt+or-opt
+go run ./cmd/optimizer tsp -map data/lyon-medium.osm -depot 45.7578,4.8320 -stops "45.7606,4.8597; 45.7676,4.8343; 45.7485,4.8467"
+
+# VRP capacitaire : clients "point:demande", Clarke & Wright, recherche locale facultative
+go run ./cmd/optimizer vrp -map data/grid-10x10.osm -depot 56 -customers 1:4,10:4,91:4,100:4 -vehicles 2 -capacity 8
+go run ./cmd/optimizer vrp -instance data/instances/grid-medium.json -improve local-search
+```
+
+| Option | Commandes | Valeurs |
+|---|---|---|
+| `-map` | toutes | Carte OSM XML. Avec `-instance`, la carte de l'instance est utilisée par défaut. |
+| `-algorithm` | `route` | `dijkstra` ou `astar` (par défaut). |
+| `-algorithm` | `tsp` | `nearest-neighbor` (par défaut) ou `exact`. |
+| `-improve` | `tsp` | `none`, `2-opt`, `or-opt` ou `2-opt+or-opt`. |
+| `-improve` | `vrp` | `none` ou `local-search` (2-opt puis Or-opt dans chaque tournée). |
+| `-instance` | `tsp`, `vrp` | Fichier JSON de `cmd/gen-instances` (dépôt, clients, demandes, flotte, capacité). Les options explicites l'emportent. |
+| `-vehicles`, `-capacity` | `vrp` | Taille de la flotte (0 = illimitée) et capacité de chaque véhicule. |
+| `-json` | `route`, `tsp`, `vrp` | Sortie JSON au lieu du texte. |
+| `-full-path` | `route` | Affiche tous les nœuds du chemin au lieu d'une version abrégée. |
+
+Les identifiants de nœuds peuvent être séparés par des virgules. Les coordonnées, elles, se séparent par des `;`.
+
+**Codes de sortie** : `0` succès ; `1` erreur (entrée invalide, nœud absent de la carte, fichier illisible) ; `2` entrée valide mais pas de solution. C'est le cas d'une destination inaccessible (par exemple à cause d'un sens unique), d'une tournée impossible ou d'un VRP irréalisable, avec la raison affichée (« 2 routes needed, 1 vehicles available »).
+
 ## Données
 
 Les cartes réelles proviennent d'OpenStreetMap. © les contributeurs OpenStreetMap, données disponibles sous licence [ODbL](https://opendatacommons.org/licenses/odbl/).
