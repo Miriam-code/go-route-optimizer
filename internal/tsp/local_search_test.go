@@ -2,6 +2,8 @@ package tsp
 
 import (
 	"errors"
+	"math"
+	"math/rand"
 	"reflect"
 	"testing"
 
@@ -87,4 +89,112 @@ func TestOrOptRejectsTourMissingMatrixNode(t *testing.T) {
 	if !errors.Is(err, ErrInvalidTour) {
 		t.Fatalf("expected invalid-tour error, got %v", err)
 	}
+}
+
+// Cas symétrique : la tournée 1-4-5-3-2-1 se croise ; un seul mouvement 2-opt
+// (inverser 4,5,3) donne l'optimum 1-3-5-4-2-1. Avant la correction, le coût
+// du segment inversé était ajouté sans retirer celui du segment d'origine,
+// et ce mouvement était rejeté.
+func TestTwoOptUncrossesSymmetricTour(t *testing.T) {
+	points := [][2]float64{{0, 0}, {0, 1}, {2, 0}, {2, 1}, {4, 0.5}}
+	matrix := euclideanMatrix(t, points)
+	crossed := []graph.NodeID{1, 4, 5, 3, 2, 1}
+	cost, _ := routeCost(matrix, crossed)
+
+	result, err := TwoOpt(matrix, Tour{Order: crossed, Distance: cost})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []graph.NodeID{1, 3, 5, 4, 2, 1}
+	wantCost, _ := routeCost(matrix, want)
+	if !reflect.DeepEqual(result.Order, want) || math.Abs(result.Distance-wantCost) > 1e-9 {
+		t.Fatalf("expected %v (%.3f), got %v (%.3f)", want, wantCost, result.Order, result.Distance)
+	}
+}
+
+// Propriété : après TwoOpt, aucune inversion de segment ne réduit le coût
+// (coûts recalculés entièrement, sans formule incrémentale).
+func TestTwoOptReachesLocalOptimum(t *testing.T) {
+	random := rand.New(rand.NewSource(42))
+	for trial := 0; trial < 40; trial++ {
+		size := 4 + random.Intn(9)
+		var matrix *distance.Matrix
+		if trial%2 == 0 {
+			points := make([][2]float64, size)
+			for i := range points {
+				points[i] = [2]float64{random.Float64() * 100, random.Float64() * 100}
+			}
+			matrix = euclideanMatrix(t, points)
+		} else {
+			matrix = asymmetricMatrix(t, size, random)
+		}
+		initial, err := NearestNeighbor(matrix, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := TwoOpt(matrix, initial)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Distance > initial.Distance+1e-9 {
+			t.Fatalf("trial %d: 2-opt worsened the tour", trial)
+		}
+		order := result.Order
+		for left := 0; left+2 < len(order); left++ {
+			for right := left + 2; right < len(order)-1; right++ {
+				candidate := append([]graph.NodeID(nil), order...)
+				for i, j := left+1, right; i < j; i, j = i+1, j-1 {
+					candidate[i], candidate[j] = candidate[j], candidate[i]
+				}
+				cost, _ := routeCost(matrix, candidate)
+				if cost < result.Distance-1e-6 {
+					t.Fatalf("trial %d: reversing [%d..%d] gives %.3f < %.3f", trial, left+1, right, cost, result.Distance)
+				}
+			}
+		}
+	}
+}
+
+func euclideanMatrix(t *testing.T, points [][2]float64) *distance.Matrix {
+	t.Helper()
+	ids := make([]graph.NodeID, len(points))
+	values := make([][]float64, len(points))
+	reachable := make([][]bool, len(points))
+	for i := range points {
+		ids[i] = graph.NodeID(i + 1)
+		values[i] = make([]float64, len(points))
+		reachable[i] = make([]bool, len(points))
+		for j := range points {
+			reachable[i][j] = true
+			values[i][j] = math.Hypot(points[i][0]-points[j][0], points[i][1]-points[j][1])
+		}
+	}
+	matrix, err := distance.NewMatrix(ids, values, reachable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return matrix
+}
+
+func asymmetricMatrix(t *testing.T, size int, random *rand.Rand) *distance.Matrix {
+	t.Helper()
+	ids := make([]graph.NodeID, size)
+	values := make([][]float64, size)
+	reachable := make([][]bool, size)
+	for i := range size {
+		ids[i] = graph.NodeID(i + 1)
+		values[i] = make([]float64, size)
+		reachable[i] = make([]bool, size)
+		for j := range size {
+			reachable[i][j] = true
+			if i != j {
+				values[i][j] = 1 + random.Float64()*99
+			}
+		}
+	}
+	matrix, err := distance.NewMatrix(ids, values, reachable)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return matrix
 }
