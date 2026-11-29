@@ -1,0 +1,13 @@
+map,clients,depot,seed,matrix_time_us,unreachable_pairs
+grid-10x10.osm,5,56,1,150.250,0
+grid-10x10.osm,8,56,1,225.291,0
+grid-10x10.osm,10,56,1,274.000,0
+grid-10x10.osm,12,56,1,313.000,0
+grid-10x10.osm,20,56,1,500.666,0
+grid-10x10.osm,50,56,1,1115.583,0
+grid-25x25.osm,5,313,1,720.958,0
+grid-25x25.osm,8,313,1,1224.917,0
+grid-25x25.osm,10,313,1,1351.167,0
+grid-25x25.osm,12,313,1,1688.167,0
+grid-25x25.osm,20,313,1,2697.291,0
+grid-25x25.osm,50,313,1,6460.542,0
