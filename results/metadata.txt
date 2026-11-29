@@ -1,8 +1,8 @@
-date: 2026-11-29T19:49:36+01:00
+date: 2026-11-29T21:01:21+01:00
 go: go1.27.4
 os/arch: darwin/arm64
 cpus: 10
-maps: data/grid-10x10.osm, data/grid-25x25.osm
+maps: data/lyon-small.osm, data/lyon-medium.osm, data/lyon-large.osm
 pairs_per_map: 50
 client_counts: 5 8 10 12 20 50
 vehicles: 2 3 5

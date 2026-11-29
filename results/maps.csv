@@ -1,3 +1,4 @@
 map,nodes,edges,import_time_us
-grid-10x10.osm,100,333,675.500
-grid-25x25.osm,625,2112,1422.458
+lyon-small.osm,1635,1859,11459.375
+lyon-medium.osm,25702,37030,97282.833
+lyon-large.osm,66482,105989,240330.375
