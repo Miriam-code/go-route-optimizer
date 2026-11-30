@@ -82,7 +82,7 @@ En cas de succès, la réponse JSON comprend `order` (dépôt en première et de
 | `internal/evaluation` | Banc d'essai : comparaisons, solution exacte de référence (Held-Karp), validation, export CSV. |
 | `cmd/optimizer` | Ligne de commande `benchmark`. |
 | `cmd/osm-extract` | Découpe d'un gros extrait OSM en carte routière d'une zone. |
-| `data` | Cartes de Lyon, réseaux synthétiques `.osm` et instances JSON générés. |
+| `data` | Cartes de Paris, réseaux synthétiques `.osm` et instances JSON générés. |
 | `results` | Résultats du banc d'essai (CSV et métadonnées). |
 | `web` | Interface Route Club, style, scripts et carte de démonstration. |
 | `rapport-algorithmes.md` | Démarche, choix, complexités, tests et résultats mesurés. |
@@ -115,11 +115,11 @@ Un point est soit un identifiant de nœud OSM, soit des coordonnées `lat,lon`. 
 
 ```sh
 # Plus court chemin (Dijkstra ou A*) : chemin, distance, statut, nœuds explorés, temps
-go run ./cmd/optimizer route -map data/lyon-medium.osm -from 45.7578,4.8320 -to 45.7606,4.8597 -algorithm astar
+go run ./cmd/optimizer route -map data/paris-medium.osm -from 48.8311,2.3557 -to 48.8337,2.3765 -algorithm astar
 
 # TSP : plus proche voisin ou exact (Held-Karp, 16 clients max), amélioration facultative
 go run ./cmd/optimizer tsp -map data/grid-10x10.osm -depot 56 -stops 1,10,91,100 -improve 2-opt+or-opt
-go run ./cmd/optimizer tsp -map data/lyon-medium.osm -depot 45.7578,4.8320 -stops "45.7606,4.8597; 45.7676,4.8343; 45.7485,4.8467"
+go run ./cmd/optimizer tsp -map data/paris-medium.osm -depot 48.8311,2.3557 -stops "48.8337,2.3765; 48.8420,2.3655; 48.8270,2.3500"
 
 # VRP capacitaire : clients "point:demande", Clarke & Wright, recherche locale facultative
 go run ./cmd/optimizer vrp -map data/grid-10x10.osm -depot 56 -customers 1:4,10:4,91:4,100:4 -vehicles 2 -capacity 8
@@ -146,28 +146,33 @@ Les identifiants de nœuds peuvent être séparés par des virgules. Les coordon
 
 Les cartes réelles proviennent d'OpenStreetMap. © les contributeurs OpenStreetMap, données disponibles sous licence [ODbL](https://opendatacommons.org/licenses/odbl/).
 
-**Source** : extrait BBBike de Lyon (`Lyon.osm.gz`, OSM XML compressé, environ 135 Mo, 5,8 millions de nœuds), téléchargé le 29/11/2026 depuis [download.bbbike.org/osm/bbbike/Lyon](https://download.bbbike.org/osm/bbbike/Lyon/). Il couvre la zone `45.608,4.579` – `45.928,5.156`. Ce fichier dépasse la limite de GitHub : il n'est pas versionné (voir `.gitignore`), seules les cartes découpées le sont.
+**Sources** :
 
-**Cartes découpées** : `cmd/osm-extract` lit la source en flux (le `.gz` n'a pas besoin d'être décompressé), ne garde que les routes carrossables (même filtre que l'importeur) situées dans une zone, et coupe les routes qui sortent de la zone pour que chaque nœud référencé existe. La zone est donnée dans l'ordre sud,ouest,nord,est.
+- `map.osm` : extrait OpenStreetMap du 13e arrondissement de Paris (environ 1,2 × 1,2 km, autour de la place d'Italie), exporté depuis [openstreetmap.org](https://www.openstreetmap.org/export).
+- `Paris.osm.gz` : extrait BBBike de Paris (OSM XML compressé, environ 470 Mo, 18 millions de nœuds), téléchargé le 30/11/2026 depuis [download.bbbike.org/osm/bbbike/Paris](https://download.bbbike.org/osm/bbbike/Paris/).
+
+Ces deux fichiers sont trop gros pour GitHub et ne sont pas versionnés (voir `.gitignore`) : seules les cartes découpées le sont.
+
+**Cartes découpées** : `cmd/osm-extract` lit la source en flux (le `.gz` n'a pas besoin d'être décompressé). Il ne garde que les routes carrossables (même filtre que l'importeur) situées dans une zone, et coupe les routes qui sortent de la zone pour que chaque nœud référencé existe. La zone est donnée dans l'ordre sud,ouest,nord,est. Les trois zones sont centrées sur le 13e arrondissement et emboîtées : la moyenne est découpée dans la grande, ce qui donne le même résultat qu'un découpage dans `Paris.osm.gz` sans relire les 470 Mo.
 
 ```sh
-go run ./cmd/osm-extract -in data/Lyon.osm.gz -bbox 45.755,4.825,45.765,4.840 -out data/lyon-small.osm
-go run ./cmd/osm-extract -in data/Lyon.osm.gz -bbox 45.74,4.80,45.78,4.87   -out data/lyon-medium.osm
-go run ./cmd/osm-extract -in data/Lyon.osm.gz -bbox 45.72,4.79,45.80,4.90   -out data/lyon-large.osm
+go run ./cmd/osm-extract -in map.osm             -bbox 48.8247,2.3480,48.8356,2.3641 -out data/paris-small.osm
+go run ./cmd/osm-extract -in data/Paris.osm.gz   -bbox 48.790,2.296,48.870,2.416     -out data/paris-large.osm
+go run ./cmd/osm-extract -in data/paris-large.osm -bbox 48.812,2.329,48.848,2.383    -out data/paris-medium.osm
 ```
 
 | Carte | Zone | Nœuds | Arcs | Taille |
 |---|---|---|---|---|
-| `lyon-small.osm` | Quartier de la Presqu'île, environ 1 km² | 1 635 | 1 859 | 344 Ko |
-| `lyon-medium.osm` | Centre-ville, environ 4,4 × 5,5 km | 25 702 | 37 030 | 4,6 Mo |
-| `lyon-large.osm` | Environ 8,9 × 8,6 km | 66 482 | 105 989 | 11 Mo |
+| `paris-small.osm` | Place d'Italie et Butte-aux-Cailles, environ 1,2 × 1,2 km | 1 445 | 2 172 | 305 Ko |
+| `paris-medium.osm` | 13e arrondissement et ses abords, environ 4,0 × 4,0 km | 15 075 | 22 670 | 3,5 Mo |
+| `paris-large.osm` | Sud et centre-est de Paris, proche banlieue (Gentilly, Ivry), environ 8,9 × 8,8 km | 68 735 | 104 462 | 14 Mo |
 
-**Limites connues** : le découpage rectangulaire coupe des rues au bord de la zone et crée des impasses, parfois à sens unique. Certaines paires de nœuds n'ont donc pas de chemin, surtout sur la petite carte (15 paires sur 50 dans le banc d'essai). Les restrictions de virage et les tags conditionnels ne sont pas modélisés.
+**Limites connues** : le découpage rectangulaire coupe des rues au bord de la zone et crée des impasses, parfois à sens unique. Certaines paires de nœuds n'ont donc pas de chemin (10 paires sur 50 sur la petite et la moyenne carte, 5 sur la grande, dans le banc d'essai). Le dépôt des instances est donc choisi parmi les nœuds reliés, dans les deux sens, à au moins la moitié de la carte. Les restrictions de virage et les tags conditionnels ne sont pas modélisés.
 
 ## Banc d'essai
 
 ```sh
-go run ./cmd/optimizer benchmark -maps data/lyon-small.osm,data/lyon-medium.osm,data/lyon-large.osm -out results
+go run ./cmd/optimizer benchmark -maps data/paris-small.osm,data/paris-medium.osm,data/paris-large.osm -out results
 ```
 
 La commande compare, sur chaque carte :
@@ -176,7 +181,7 @@ La commande compare, sur chaque carte :
 - **Le TSP** : plus proche voisin seul, puis suivi de 2-opt, d'Or-opt, ou des deux, pour plusieurs nombres de clients (`-clients`). Jusqu'à `-exact-limit` clients (12 par défaut), l'optimum est calculé par Held-Karp et sert de référence. Au-delà, la référence est la meilleure tournée observée, qui n'est pas forcément optimale.
 - **Le VRP** : Clarke & Wright avec et sans 2-opt/Or-opt dans chaque tournée, pour plusieurs tailles de flotte (`-vehicles`). La capacité vaut `ceil(1,25 × demande totale / véhicules)`.
 
-Chaque temps est la médiane de `-repeats` exécutions (5 par défaut). Toutes les solutions sont revérifiées indépendamment (clients servis une fois, capacités, distances recalculées). La graine `-seed` fixe les paires, les clients et les demandes : les résultats sont reproductibles.
+Chaque temps est la médiane de `-repeats` exécutions (5 par défaut). Les résultats de `results/` ont été obtenus avec `-repeats 9`, puis chaque temps a été remplacé par la médiane de 5 campagnes complètes, car la machine était très chargée (voir `metadata.txt`). Toutes les solutions sont revérifiées indépendamment (clients servis une fois, capacités, distances recalculées). La graine `-seed` fixe les paires, les clients et les demandes : les résultats sont reproductibles.
 
 Fichiers produits dans `results/` (distances en mètres, temps en microsecondes) :
 

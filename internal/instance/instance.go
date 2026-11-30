@@ -43,15 +43,17 @@ type Options struct {
 // Generate tire des clients au hasard parmi les nœuds où l'on peut aller
 // depuis le dépôt et d'où l'on peut revenir. Même graine = même instance.
 func Generate(network *graph.Graph, options Options) (Instance, error) {
+	reversed := reverse(network)
 	depot := options.Depot
+	var candidates []graph.NodeID
 	if depot == 0 {
-		depot = centralNode(network)
+		depot, candidates = centralDepot(network, reversed)
+	} else {
+		if !network.HasNode(depot) {
+			return Instance{}, errors.New("depot not in graph")
+		}
+		candidates = roundTripNodes(network, reversed, depot)
 	}
-	if !network.HasNode(depot) {
-		return Instance{}, errors.New("depot not in graph")
-	}
-
-	candidates := roundTripNodes(network, depot)
 	if len(candidates) < options.Customers {
 		return Instance{}, errors.New("not enough reachable nodes for the requested customers")
 	}
@@ -76,8 +78,11 @@ func Generate(network *graph.Graph, options Options) (Instance, error) {
 	return result, nil
 }
 
-// centralNode renvoie le nœud le plus proche du centre de la carte.
-func centralNode(network *graph.Graph) graph.NodeID {
+// centralDepot choisit comme dépôt le nœud le plus proche du centre de la
+// carte qui est relié, dans les deux sens, à au moins la moitié des nœuds.
+// Sans cette condition, le dépôt peut tomber dans un petit morceau de réseau
+// isolé (voie privée, rue coupée par le bord de la carte).
+func centralDepot(network, reversed *graph.Graph) (graph.NodeID, []graph.NodeID) {
 	ids := sortedIDs(network)
 	var lat, lon float64
 	for _, id := range ids {
@@ -87,19 +92,33 @@ func centralNode(network *graph.Graph) graph.NodeID {
 	}
 	center := graph.Node{Latitude: lat / float64(len(ids)), Longitude: lon / float64(len(ids))}
 
-	best, bestDistance := ids[0], math.Inf(1)
+	byDistance := make(map[graph.NodeID]float64, len(ids))
 	for _, id := range ids {
 		node, _ := network.Node(id)
-		if d := shortestpath.HaversineMeters(node, center); d < bestDistance {
-			best, bestDistance = id, d
+		byDistance[id] = shortestpath.HaversineMeters(node, center)
+	}
+	sort.SliceStable(ids, func(i, j int) bool { return byDistance[ids[i]] < byDistance[ids[j]] })
+
+	seen := make(map[graph.NodeID]bool)
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		candidates := roundTripNodes(network, reversed, id)
+		if 2*(len(candidates)+1) >= len(ids) {
+			return id, candidates
+		}
+		// Les nœuds de ce morceau isolé donneraient le même résultat.
+		seen[id] = true
+		for _, other := range candidates {
+			seen[other] = true
 		}
 	}
-	return best
+	return ids[0], roundTripNodes(network, reversed, ids[0])
 }
 
-// roundTripNodes renvoie les nœuds accessibles depuis le dépôt et qui peuvent
-// y revenir. Pour le retour, on lance Dijkstra sur le graphe inversé.
-func roundTripNodes(network *graph.Graph, depot graph.NodeID) []graph.NodeID {
+// reverse renvoie le graphe avec tous les arcs inversés.
+func reverse(network *graph.Graph) *graph.Graph {
 	reversed := graph.New()
 	for _, id := range sortedIDs(network) {
 		node, _ := network.Node(id)
@@ -111,7 +130,12 @@ func roundTripNodes(network *graph.Graph, depot graph.NodeID) []graph.NodeID {
 			reversed.AddEdge(edge.To, id, edge.Weight)
 		}
 	}
+	return reversed
+}
 
+// roundTripNodes renvoie les nœuds accessibles depuis le dépôt et qui peuvent
+// y revenir. Pour le retour, on lance Dijkstra sur le graphe inversé.
+func roundTripNodes(network, reversed *graph.Graph, depot graph.NodeID) []graph.NodeID {
 	forward, _ := shortestpath.Dijkstra(network, depot)
 	backward, _ := shortestpath.Dijkstra(reversed, depot)
 	var nodes []graph.NodeID

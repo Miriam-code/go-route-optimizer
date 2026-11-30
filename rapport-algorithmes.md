@@ -10,7 +10,7 @@ Le projet comprend :
 - pour le TSP : le plus proche voisin, les améliorations 2-opt et Or-opt, et une résolution exacte (Held-Karp) qui sert de référence ;
 - pour le VRP capacitaire : Clarke & Wright, avec une recherche locale facultative dans chaque tournée ;
 - une ligne de commande (`route`, `tsp`, `vrp`, `benchmark`) et une interface web locale, Route Club ;
-- un banc d'essai reproductible sur trois cartes réelles de Lyon.
+- un banc d'essai reproductible sur trois cartes réelles de Paris.
 
 Ne sont pas inclus : l'import PBF, les restrictions de virage, les fenêtres horaires, et le chemin routier détaillé dans la réponse de l'API web.
 
@@ -28,7 +28,7 @@ Ne sont pas inclus : l'import PBF, les restrictions de virage, les fenêtres hor
 10. Ajouter le VRP capacitaire par Clarke & Wright, et un générateur reproductible de jeux de test (dépôt, clients, demandes).
 11. Ajouter une résolution exacte du TSP (Held-Karp) pour mesurer l'écart des heuristiques à l'optimum, et des vérifications de validité indépendantes du code des algorithmes.
 12. Construire le banc d'essai : mêmes requêtes pour chaque algorithme, temps médians, export CSV et métadonnées. C'est en l'utilisant qu'un défaut d'évaluation dans 2-opt a été détecté et corrigé (voir « Recherche locale »).
-13. Découper trois cartes réelles de Lyon de tailles croissantes et y lancer la campagne de mesures.
+13. Découper trois cartes réelles de Paris de tailles croissantes et y lancer la campagne de mesures.
 
 ## Choix d'implémentation
 
@@ -166,21 +166,21 @@ Le nombre de passes des recherches locales n'est pas borné a priori : il dépen
 
 ## Protocole expérimental
 
-- **Données** : trois cartes routières de Lyon de tailles croissantes, découpées dans un même extrait BBBike (téléchargé le 29/11/2026) avec `cmd/osm-extract`. La méthode et les zones sont décrites dans la section « Données » du README.
+- **Données** : trois cartes routières de Paris de tailles croissantes, centrées sur le 13e arrondissement. La petite vient de notre export `map.osm` d'OpenStreetMap ; la moyenne et la grande sont découpées avec `cmd/osm-extract` dans l'extrait BBBike de Paris (téléchargé le 30/11/2026). La méthode et les zones sont décrites dans la section « Données » du README.
 
 | Carte | Zone | Nœuds | Arcs | Import |
 |---|---|---|---|---|
-| `lyon-small.osm` | Quartier de la Presqu'île, environ 1 km² | 1 635 | 1 859 | 11 ms |
-| `lyon-medium.osm` | Centre-ville, environ 4,4 × 5,5 km | 25 702 | 37 030 | 97 ms |
-| `lyon-large.osm` | Environ 8,9 × 8,6 km | 66 482 | 105 989 | 240 ms |
+| `paris-small.osm` | Place d'Italie et Butte-aux-Cailles, environ 1,2 × 1,2 km | 1 445 | 2 172 | 29 ms |
+| `paris-medium.osm` | 13e arrondissement et ses abords, environ 4,0 × 4,0 km | 15 075 | 22 670 | 864 ms |
+| `paris-large.osm` | Sud et centre-est de Paris, environ 8,9 × 8,8 km | 68 735 | 104 462 | 2 993 ms |
 
 - **Plus court chemin** : 50 paires origine-destination tirées au hasard par carte, identiques pour Dijkstra et A*.
-- **TSP et VRP** : instances de 5, 8, 10, 12, 20 et 50 clients par carte. Le dépôt est le nœud le plus proche du centre. Les clients sont tirés parmi les nœuds accessibles depuis le dépôt et pouvant y revenir. Les demandes sont entières, entre 1 et 10.
+- **TSP et VRP** : instances de 5, 8, 10, 12, 20 et 50 clients par carte. Le dépôt est le nœud le plus proche du centre parmi ceux qui sont reliés, dans les deux sens, à au moins la moitié de la carte : sur la grande carte, le nœud le plus proche du centre était dans un petit morceau de réseau isolé. Les clients sont tirés parmi les nœuds accessibles depuis le dépôt et pouvant y revenir. Les demandes sont entières, entre 1 et 10.
 - **Flottes VRP** : 2, 3 et 5 véhicules. La capacité vaut `ceil(1,25 × demande totale / véhicules)`, et au moins la plus grosse demande.
 - **Référence pour l'écart** : jusqu'à 12 clients, l'optimum exact calculé par Held-Karp. Au-delà, la meilleure tournée observée parmi les heuristiques, qui n'est pas forcément optimale. L'écart vaut `(distance − référence) / référence × 100`.
-- **Temps** : médiane de 5 exécutions, pour chaque mesure.
-- **Reproductibilité** : graine 1. Commande : `go run ./cmd/optimizer benchmark -maps data/lyon-small.osm,data/lyon-medium.osm,data/lyon-large.osm -out results`.
-- **Machine** : macOS, Apple Silicon (darwin/arm64, 10 cœurs), Go 1.27.4.
+- **Temps** : médiane de 9 exécutions pour chaque mesure. La machine était très chargée pendant les mesures (mémoire saturée), et les temps variaient jusqu'à ×3 d'une campagne à l'autre. Nous avons donc lancé 5 campagnes complètes et gardé, pour chaque temps, la médiane des 5. Les distances sont identiques d'une campagne à l'autre. **Les temps absolus sont gonflés** : il faut surtout lire les rapports entre méthodes et l'évolution avec la taille.
+- **Reproductibilité** : graine 1. Commande : `go run ./cmd/optimizer benchmark -repeats 9 -maps data/paris-small.osm,data/paris-medium.osm,data/paris-large.osm -out results`.
+- **Machine** : macOS, Intel Core i5-1038NG7 (4 cœurs, 8 threads), 16 Go de mémoire, Go 1.24.0.
 
 Les résultats bruts sont dans `results/` (`shortest_paths.csv`, `tsp.csv`, `vrp.csv`, `instances.csv`, `maps.csv`, `metadata.txt`).
 
@@ -192,15 +192,15 @@ Les valeurs sont des médianes sur les paires pour lesquelles un chemin existe. 
 
 | Carte | Paires avec chemin | Distance médiane | Nœuds explorés (Dijkstra → A*) | Rapport | Temps (Dijkstra → A*) | Rapport |
 |---|---|---|---|---|---|---|
-| Petite | 35 / 50 | 1,3 km | 814 → 365 | ×2,1 | 0,13 → 0,09 ms | ×1,4 |
-| Moyenne | 47 / 50 | 3,4 km | 10 961 → 2 340 | ×3,7 | 2,27 → 0,65 ms | ×2,9 |
-| Grande | 46 / 50 | 5,5 km | 31 812 → 6 406 | ×4,6 | 7,70 → 1,93 ms | ×3,6 |
+| Petite | 40 / 50 | 1,0 km | 699 → 212 | ×2,9 | 0,31 → 0,14 ms | ×1,8 |
+| Moyenne | 40 / 50 | 2,5 km | 5 148 → 804 | ×5,4 | 3,79 → 0,69 ms | ×4,3 |
+| Grande | 45 / 50 | 5,5 km | 35 018 → 4 703 | ×5,5 | 70,0 → 6,5 ms | ×7,5 |
 
-Les deux algorithmes trouvent la même distance sur toutes les paires : le banc d'essai renvoie une erreur s'ils divergent.
+Les deux algorithmes trouvent la même distance sur toutes les paires : le banc d'essai renvoie une erreur s'ils divergent. A* n'explore jamais plus de nœuds que Dijkstra.
 
-Selon les paires, le rapport du nombre de nœuds explorés varie entre ×1,2 et ×22. A* est **plus lent** que Dijkstra sur 8 des 35 paires de la petite carte, 3 paires de la moyenne et aucune de la grande.
+Selon les paires, le rapport du nombre de nœuds explorés varie entre ×1,2 et ×26. A* est **plus lent** que Dijkstra sur 2 des 40 paires de la petite carte, et sur aucune paire des deux autres cartes.
 
-Quand la cible est **inaccessible**, A* explore exactement autant de nœuds que Dijkstra : toute la partie du graphe accessible depuis l'origine (médiane de 32 044 nœuds sur la grande carte).
+Quand la cible est **inaccessible**, A* explore exactement autant de nœuds que Dijkstra : toute la partie du graphe accessible depuis l'origine. Sur la grande carte, cela représente 65 800 nœuds (médiane). Sur la petite et la moyenne carte, les origines concernées sont dans de petits morceaux coupés par le bord de la carte (4 et 14 nœuds explorés).
 
 ### TSP : écart et temps
 
@@ -208,72 +208,73 @@ Quand la cible est **inaccessible**, A* explore exactement autant de nœuds que 
 
 | Méthode | Écart moyen | Écart maximal |
 |---|---|---|
-| Plus proche voisin | 6,4 % | 23,8 % |
-| + 2-opt | 3,9 % | 15,6 % |
-| + Or-opt | 1,4 % | 4,8 % |
-| + 2-opt puis Or-opt | 1,1 % | 4,8 % |
+| Plus proche voisin | 14,6 % | 32,5 % |
+| + 2-opt | 5,6 % | 17,7 % |
+| + Or-opt | 1,3 % | 6,2 % |
+| + 2-opt puis Or-opt | 0,8 % | 6,2 % |
 
 Instances de 50 clients : écart à la meilleure tournée observée, et temps médian.
 
 | Méthode | Petite | Moyenne | Grande |
 |---|---|---|---|
-| Plus proche voisin | 26,6 % · 0,03 ms | 8,3 % · 0,03 ms | 19,0 % · 0,03 ms |
-| + 2-opt | 25,0 % · 0,14 ms | 6,2 % · 0,23 ms | 6,3 % · 0,36 ms |
-| + Or-opt | 0 % · 1,44 ms | 0 % · 2,43 ms | 0 % · 3,30 ms |
-| + 2-opt puis Or-opt | 0 % · 1,31 ms | 0 % · 1,71 ms | 0 % · 2,82 ms |
+| Plus proche voisin | 22,5 % · 0,07 ms | 19,6 % · 0,07 ms | 25,6 % · 0,08 ms |
+| + 2-opt | 16,6 % · 0,27 ms | 12,4 % · 0,86 ms | 20,1 % · 1,42 ms |
+| + Or-opt | 0 % · 8,3 ms | 0 % · 15,2 ms | 0 % · 12,3 ms |
+| + 2-opt puis Or-opt | 0 % · 8,1 ms | 0 % · 9,6 ms | 0 % · 6,3 ms |
 
-Temps de Held-Karp (médiane des trois cartes) : 0,002 ms pour 5 clients, 0,026 ms pour 8, 0,15 à 0,19 ms pour 10, et environ 1,0 ms pour 12.
+Temps de Held-Karp (sur les trois cartes) : 0,004 ms pour 5 clients, 0,07 à 0,12 ms pour 8, 0,52 à 0,56 ms pour 10, et 2,7 à 5,1 ms pour 12.
 
 ### VRP : Clarke & Wright
 
 | Carte, 50 clients | Véhicules | Capacité | Distance C&W | Économie / allers-retours | Avec recherche locale | Gain |
 |---|---|---|---|---|---|---|
-| Petite | 3 | 123 | 16,5 km | 80,9 % | 15,5 km | 6,1 % |
-| Moyenne | 2 | 174 | 59,9 km | 79,7 % | 56,2 km | 6,2 % |
-| Moyenne | 5 | 70 | 66,7 km | 77,4 % | 63,8 km | 4,4 % |
-| Grande | 2 | 167 | 93,9 km | 77,9 % | 90,1 km | 4,1 % |
-| Grande | 5 | 67 | 107,1 km | 74,9 % | 103,4 km | 3,4 % |
+| Petite | 2 | 173 | 15,0 km | 76,5 % | 13,9 km | 7,9 % |
+| Petite | 5 | 69 | 16,4 km | 74,4 % | 15,5 km | 5,1 % |
+| Moyenne | 2 | 171 | 41,7 km | 81,1 % | 40,3 km | 3,3 % |
+| Moyenne | 5 | 69 | 50,6 km | 77,0 % | 49,2 km | 2,7 % |
+| Grande | 2 | 170 | 83,3 km | 80,9 % | 79,0 km | 5,2 % |
+| Grande | 5 | 68 | 96,8 km | 77,8 % | 93,7 km | 3,2 % |
 
 Sur les 54 configurations (3 cartes × 6 tailles × 3 flottes), voici ce qu'apporte la recherche locale :
-- gain moyen de 1,4 %, et jusqu'à 8,2 % ;
-- aucun gain dans 30 cas, tous avec des tournées courtes (1,2 à 5 clients en moyenne) que Clarke & Wright ordonne déjà bien ;
-- temps total multiplié par 1,3 à 2,8 (par exemple 0,22 → 0,55 ms sur la grande carte avec 50 clients et 2 véhicules).
+- gain moyen de 1,1 %, et jusqu'à 7,9 % ;
+- aucun gain dans 33 cas, tous avec des tournées courtes (1 à 6 clients en moyenne) que Clarke & Wright ordonne déjà bien ;
+- temps total multiplié par 1,2 à 3,4 (par exemple 0,94 → 1,89 ms sur la grande carte avec 50 clients et 2 véhicules).
 
-**Configuration irréalisable** : petite carte, 50 clients, 2 véhicules de capacité 185, pour une demande de 295. La capacité totale (370) suffit, mais Clarke & Wright construit 3 tournées. L'instance est donc signalée comme irréalisable. C'est la seule des 54.
+**Configurations irréalisables** : dans 7 des 54 configurations, Clarke & Wright construit une tournée de plus que le nombre de véhicules disponibles, alors que la capacité totale dépasse la demande de 25 %. Par exemple, sur la grande carte avec 50 clients et 3 véhicules de capacité 113 (demande de 271), il construit 4 tournées. Les autres cas : petite carte avec 8, 10 et 12 clients (2 véhicules), 10 clients (3 véhicules) et 50 clients (3 véhicules) ; moyenne carte avec 8 clients et 5 véhicules. Ces instances sont signalées comme irréalisables.
 
 ### Coût de la matrice de distances
 
 | Carte | 5 clients | 12 clients | 50 clients |
 |---|---|---|---|
-| Petite | 1,4 ms | 2,8 ms | 11 ms |
-| Moyenne | 33 ms | 66 ms | 260 ms |
-| Grande | 107 ms | 222 ms | 859 ms |
+| Petite | 6 ms | 8 ms | 42 ms |
+| Moyenne | 108 ms | 388 ms | 1 282 ms |
+| Grande | 1 060 ms | 2 901 ms | 8 080 ms |
 
-Le temps croît linéairement avec le nombre de points : un Dijkstra complet par point, soit environ 17 ms par point sur la grande carte. Il croît aussi avec la taille du graphe.
+Le temps croît à peu près linéairement avec le nombre de points : un Dijkstra complet par point, soit environ 150 à 220 ms par point sur la grande carte. Il croît aussi avec la taille du graphe.
 
 ## Analyse : compromis entre qualité et temps
 
-**A\* rapporte davantage sur les grands graphes.** Dijkstra explore un « disque » de nœuds autour de l'origine, jusqu'à atteindre la cible. A* oriente sa recherche vers la cible. D'une carte à l'autre, le gain augmente avec la taille du graphe : ×2,1 de nœuds en moins sur la petite carte, ×4,6 sur la grande.
+**A\* rapporte davantage sur les grands graphes.** Dijkstra explore un « disque » de nœuds autour de l'origine, jusqu'à atteindre la cible. A* oriente sa recherche vers la cible. D'une carte à l'autre, le gain augmente avec la taille du graphe : ×2,9 de nœuds en moins sur la petite carte, ×5,5 sur la grande.
 
-En revanche, **sur une même carte**, le gain diminue quand le trajet s'allonge (corrélation de rang de Spearman entre la distance et le rapport : −0,65 sur la petite carte, −0,30 sur la moyenne, −0,36 sur la grande). Les paires où A* gagne le moins (×1,2 à ×1,6) sont même parmi les plus longues de chaque carte.
+En revanche, **sur une même carte**, le gain diminue quand le trajet s'allonge (corrélation de rang de Spearman entre la distance et le rapport : −0,51 sur la petite carte, −0,36 sur la moyenne, −0,45 sur la grande). Sur la petite et la moyenne carte, les paires où A* gagne le moins (×1,2 et ×2,0) sont parmi les plus longues ; sur la grande, la paire la moins favorable (×2,2) est la plus longue de toutes (10,9 km).
 
 Notre hypothèse, non vérifiée, est un effet de bord. Pour un long trajet sur une carte bornée, le disque de Dijkstra est tronqué par les limites de la carte : Dijkstra explore alors à peu près tout le graphe, et A* aussi, faute de nœuds à éviter. Sur une carte plus grande, ce plafond recule, ce qui expliquerait que le gain augmente avec la taille de la carte.
 
-Le gain en temps est plus faible que le gain en nœuds explorés (×3,6 contre ×4,6), car chaque nœud coûte un calcul de haversine (fonctions trigonométriques). Sur la petite carte, ce surcoût fait parfois perdre A* face à Dijkstra.
+Sur la petite et la moyenne carte, le gain en temps est plus faible que le gain en nœuds explorés (×1,8 contre ×2,9 sur la petite), car chaque nœud coûte un calcul de haversine (fonctions trigonométriques). Sur la petite carte, ce surcoût fait parfois perdre A* face à Dijkstra. Sur la grande carte, c'est l'inverse (×7,5 en temps contre ×5,5 en nœuds) : Dijkstra y manipule beaucoup plus de mémoire, ce qui coûte cher sur une machine dont la mémoire était saturée pendant les mesures.
 
 L'heuristique ne sert à rien quand la cible est inaccessible : il faut épuiser la composante pour le prouver.
 
-**Le réseau réel pénalise 2-opt.** Sur les grilles symétriques, 2-opt atteint souvent l'optimum. Sur Lyon, avec ses nombreux sens uniques, inverser un segment rallonge souvent le trajet : le segment parcouru à l'envers emprunte d'autres rues. Exemple : sur la petite carte avec 50 clients, 2-opt ne gagne que 1,6 point (26,6 % → 25,0 %).
+**Le réseau réel pénalise 2-opt.** Sur les grilles symétriques, 2-opt atteint souvent l'optimum. À Paris, avec ses nombreux sens uniques, inverser un segment rallonge souvent le trajet : le segment parcouru à l'envers emprunte d'autres rues. Exemple : sur la grande carte avec 50 clients, 2-opt ne gagne que 5,5 points (25,6 % → 20,1 %).
 
-Or-opt déplace des chaînes **sans les inverser**. Il est donc insensible à cette asymétrie et atteint la meilleure solution observée sur les trois cartes. Il est en revanche environ 10 fois plus lent que 2-opt à 50 clients.
+Or-opt déplace des chaînes **sans les inverser**. Il est donc insensible à cette asymétrie et atteint la meilleure solution observée sur les trois cartes. Il est en revanche 9 à 31 fois plus lent que 2-opt à 50 clients.
 
-Appliquer 2-opt d'abord, puis Or-opt, est à la fois le plus précis (1,1 % d'écart moyen à l'optimum) et, à 50 clients, plus rapide qu'Or-opt seul. 2-opt corrige vite les gros défauts, et Or-opt part d'une meilleure tournée et fait donc moins de passes.
+Appliquer 2-opt d'abord, puis Or-opt, est à la fois le plus précis (0,8 % d'écart moyen à l'optimum) et, à 50 clients, plus rapide qu'Or-opt seul sur les trois cartes. 2-opt corrige vite les gros défauts, et Or-opt part d'une meilleure tournée et fait donc moins de passes.
 
-**La méthode exacte n'est utilisable que pour de très petites instances.** Le temps de Held-Karp est multiplié par 5 à 7 chaque fois qu'on ajoute 2 clients, comme le prévoit le facteur `2ⁿ · n²`. Il atteint 1 ms à 12 clients, alors que l'heuristique la plus précise en met 0,03 avec 1 % d'écart. Sa mémoire en `O(2ⁿ · n)` le rend en outre inutilisable au-delà d'une vingtaine de clients. Il sert de référence pour mesurer la qualité des heuristiques, pas d'outil de production.
+**La méthode exacte n'est utilisable que pour de très petites instances.** Le temps de Held-Karp est multiplié par 4 à 10 chaque fois qu'on ajoute 2 clients, comme le prévoit le facteur `2ⁿ · n²`. Il atteint 3 à 5 ms à 12 clients, alors que l'heuristique la plus précise met 0,05 à 0,11 ms, avec moins de 1 % d'écart en moyenne. Sa mémoire en `O(2ⁿ · n)` le rend en outre inutilisable au-delà d'une vingtaine de clients. Il sert de référence pour mesurer la qualité des heuristiques, pas d'outil de production.
 
-**Clarke & Wright est rapide et efficace, mais aveugle à la taille de la flotte.** Il économise 75 à 81 % de distance par rapport à des allers-retours, en moins de 0,25 ms pour 50 clients. Mais il fusionne les tournées selon les économies, sans chercher à en limiter le nombre. Il peut donc échouer sur une flotte serrée alors qu'une solution existe, comme dans le cas irréalisable ci-dessus. Pour y remédier, il faudrait une métaheuristique, ou une phase de réparation qui déplace des clients entre les tournées.
+**Clarke & Wright est rapide et efficace, mais aveugle à la taille de la flotte.** Il économise 74 à 81 % de distance par rapport à des allers-retours, en moins de 1 ms pour 50 clients. Mais il fusionne les tournées selon les économies, sans chercher à en limiter le nombre. Il dépasse donc la flotte dans 7 configurations sur 54, alors que la capacité totale suffit largement. Pour y remédier, il faudrait une métaheuristique, ou une phase de réparation qui déplace des clients entre les tournées.
 
-**Le vrai goulot d'étranglement est la matrice.** Sur la grande carte avec 50 clients, la matrice prend 859 ms, alors que l'optimisation complète (2-opt puis Or-opt) prend 2,8 ms. Plus de 99 % du temps est donc consacré aux plus courts chemins. C'est précisément le problème que traitent les Contraction Hierarchies (Geisberger et al., 2008) : un prétraitement unique du graphe accélère ensuite chaque requête de plusieurs ordres de grandeur. C'est la piste d'amélioration la plus rentable pour ce projet.
+**Le vrai goulot d'étranglement est la matrice.** Sur la grande carte avec 50 clients, la matrice prend 8,1 s, alors que l'optimisation complète (2-opt puis Or-opt) prend 6,3 ms. Plus de 99,9 % du temps est donc consacré aux plus courts chemins. C'est précisément le problème que traitent les Contraction Hierarchies (Geisberger et al., 2008) : un prétraitement unique du graphe accélère ensuite chaque requête de plusieurs ordres de grandeur. C'est la piste d'amélioration la plus rentable pour ce projet.
 
 ## Article scientifique : Hart, Nilsson et Raphael (1968)
 
@@ -289,26 +290,26 @@ En 1968, il existait deux familles de méthodes pour trouver un chemin de coût 
 
 ### Lien avec nos choix
 
-- Nous avons pris comme heuristique la distance haversine à vol d'oiseau, avec le même rayon terrestre que celui qui sert à pondérer les arcs. Elle est donc **admissible et cohérente**, au sens exact de l'article : un trajet routier ne peut pas être plus court que la ligne droite. C'est ce qui garantit qu'A* renvoie la même distance que Dijkstra, ce que vérifient le test `TestDijkstraToMatchesTreeAndAStar` et le banc d'essai sur 128 paires réelles.
+- Nous avons pris comme heuristique la distance haversine à vol d'oiseau, avec le même rayon terrestre que celui qui sert à pondérer les arcs. Elle est donc **admissible et cohérente**, au sens exact de l'article : un trajet routier ne peut pas être plus court que la ligne droite. C'est ce qui garantit qu'A* renvoie la même distance que Dijkstra, ce que vérifient le test `TestDijkstraToMatchesTreeAndAStar` et le banc d'essai sur 125 paires réelles de Paris.
 - Grâce à la cohérence, l'implémentation peut se contenter d'ignorer les entrées obsolètes du tas, comme Dijkstra, sans gérer la réouverture de nœuds déjà fermés.
 - Pour isoler l'effet de `h`, nous comparons A* à `DijkstraTo`, qui est le même algorithme avec `h = 0` : même arrêt anticipé, même tas.
 
 ### Lien avec nos résultats
 
 - **Le résultat d'optimalité se vérifie en pratique.** A* n'a jamais exploré plus de nœuds que Dijkstra, sur aucune paire.
-- **La qualité de `h` compte.** Le gain croît avec la taille du graphe (×2,1 → ×4,6 en nombre de nœuds explorés), mais il varie beaucoup d'une paire à l'autre (×1,2 à ×22). La théorie dit seulement qu'une heuristique plus proche de `h*` développe moins de nœuds. Elle ne dit pas combien de nœuds on économise sur un réseau donné. Sur une carte bornée, ce gain dépend aussi de la position de l'origine et de la cible par rapport aux bords (voir « Analyse »).
-- **Ce que l'article ne règle pas.** Le cadre théorique compte des nœuds développés, pas des secondes. Nos mesures montrent que le coût de calcul de `h` réduit le gain réel (×3,6 en temps contre ×4,6 en nœuds), et peut même l'annuler sur une petite carte.
+- **La qualité de `h` compte.** Le gain croît avec la taille du graphe (×2,9 → ×5,5 en nombre de nœuds explorés), mais il varie beaucoup d'une paire à l'autre (×1,2 à ×26). La théorie dit seulement qu'une heuristique plus proche de `h*` développe moins de nœuds. Elle ne dit pas combien de nœuds on économise sur un réseau donné. Sur une carte bornée, ce gain dépend aussi de la position de l'origine et de la cible par rapport aux bords (voir « Analyse »).
+- **Ce que l'article ne règle pas.** Le cadre théorique compte des nœuds développés, pas des secondes. Nos mesures montrent que le coût de calcul de `h` réduit le gain réel sur la petite carte (×1,8 en temps contre ×2,9 en nœuds), et peut même l'annuler sur certaines paires.
 - **Une limite inhérente.** Si la cible est inaccessible, aucune heuristique admissible ne permet d'éviter l'exploration complète de la composante.
 
 ### Lien avec Clarke & Wright (1964)
 
 L'heuristique des économies de Clarke et Wright repose sur une idée simple : relier directement `i` à `j` plutôt que de repasser par le dépôt fait gagner `s(i, j) = c(i, 0) + c(0, j) − c(i, j)`. Nous l'avons adaptée aux distances dirigées en ne reliant que la fin d'une tournée au début d'une autre.
 
-Nos mesures confirment pourquoi elle reste utilisée soixante ans plus tard : 75 à 81 % d'économie par rapport aux allers-retours, en une fraction de milliseconde. Elles en montrent aussi la limite : comme elle est gloutonne, elle ne contrôle pas le nombre de tournées. Une simple recherche locale dans chaque tournée ajoute en moyenne 1,4 %, et jusqu'à 8 %.
+Nos mesures confirment pourquoi elle reste utilisée soixante ans plus tard : 74 à 81 % d'économie par rapport aux allers-retours, en moins d'une milliseconde. Elles en montrent aussi la limite : comme elle est gloutonne, elle ne contrôle pas le nombre de tournées (7 configurations sur 54 dépassent la flotte). Une simple recherche locale dans chaque tournée ajoute en moyenne 1,1 %, et jusqu'à 7,9 %.
 
 ## Vérification
 
-Les tests automatisés sont lancés avec `go test ./...`. Ils couvrent les invariants du graphe, les plus courts chemins et chemins inaccessibles, la matrice, l'import OSM XML avec un cas artificiel de sens unique et de route piétonne, les heuristiques dirigées et l'endpoint HTTP sur `web/demo.osm`. Ils passent avec Go `1.27.4` sur macOS/arm64 ; le module déclare Go `1.22` et n'a aucune dépendance externe.
+Les tests automatisés sont lancés avec `go test ./...`. Ils couvrent les invariants du graphe, les plus courts chemins et chemins inaccessibles, la matrice, l'import OSM XML avec un cas artificiel de sens unique et de route piétonne, les heuristiques dirigées et l'endpoint HTTP sur `web/demo.osm`. Ils passent avec Go `1.27.4` sur macOS/arm64 et Go `1.24.0` sur macOS/amd64 ; le module déclare Go `1.22` et n'a aucune dépendance externe.
 
 S'y ajoutent les tests suivants :
 

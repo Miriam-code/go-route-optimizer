@@ -34,5 +34,5 @@ go.work.sum
 .idea/
 .vscode/
 
-# Full BBBike extract (135 MB, above the GitHub limit): regenerate data/lyon-*.osm with cmd/osm-extract
-/data/Lyon.osm.gz
+# Full BBBike extract (470 MB, above the GitHub limit): regenerate data/paris-*.osm with cmd/osm-extract
+/data/Paris.osm.gz

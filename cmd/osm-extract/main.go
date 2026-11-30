@@ -1,7 +1,7 @@
 // osm-extract découpe un gros extrait OSM XML (éventuellement compressé en
 // .gz) en un petit fichier ne contenant que les routes d'une zone.
 //
-//	go run ./cmd/osm-extract -in data/Lyon.osm.gz -bbox 45.72,4.79,45.80,4.90 -out data/lyon-large.osm
+//	go run ./cmd/osm-extract -in data/Paris.osm.gz -bbox 48.790,2.296,48.870,2.416 -out data/paris-large.osm
 //
 // La zone est donnée dans l'ordre sud,ouest,nord,est (comme Overpass).
 package main

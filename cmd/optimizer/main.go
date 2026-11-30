@@ -1,9 +1,9 @@
 // optimizer est l'interface en ligne de commande du projet (spec §7).
 //
-//	go run ./cmd/optimizer route -map data/lyon-medium.osm -from 45.757,4.832 -to 45.767,4.857
+//	go run ./cmd/optimizer route -map data/paris-medium.osm -from 48.8311,2.3557 -to 48.8337,2.3765
 //	go run ./cmd/optimizer tsp -instance data/instances/grid-small.json -improve 2-opt+or-opt
 //	go run ./cmd/optimizer vrp -instance data/instances/grid-medium.json -improve local-search
-//	go run ./cmd/optimizer benchmark -maps data/lyon-small.osm,data/lyon-medium.osm -out results
+//	go run ./cmd/optimizer benchmark -maps data/paris-small.osm,data/paris-medium.osm -out results
 package main
 
 import (

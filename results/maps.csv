@@ -1,4 +1,4 @@
 map,nodes,edges,import_time_us
-lyon-small.osm,1635,1859,11459.375
-lyon-medium.osm,25702,37030,97282.833
-lyon-large.osm,66482,105989,240330.375
+paris-small.osm,1445,2172,28730.291
+paris-medium.osm,15075,22670,863607.994
+paris-large.osm,68735,104462,2993111.284
