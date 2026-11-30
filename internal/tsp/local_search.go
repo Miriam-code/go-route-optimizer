@@ -26,9 +26,19 @@ func TwoOpt(matrix *distance.Matrix, initial Tour) (Tour, error) {
 	for {
 		bestCost := currentCost
 		bestLeft, bestRight := -1, -1
+		// Préfixes sur les arêtes de la tournée : coût dans le sens parcouru,
+		// coût dans le sens inverse, et nombre d'arêtes non inversables.
+		// Inverser order[left+1..right] remplace les arêtes internes du sens
+		// parcouru par celles du sens inverse : il faut retirer les premières
+		// et ajouter les secondes (les deux diffèrent si la matrice est asymétrique).
+		forwardPrefix := make([]float64, len(order))
 		reversedPrefix := make([]float64, len(order))
 		unavailablePrefix := make([]int, len(order))
 		for edge := 0; edge < len(order)-1; edge++ {
+			forwardPrefix[edge+1] = forwardPrefix[edge]
+			if forwardCost, reachable := matrix.Distance(order[edge], order[edge+1]); reachable {
+				forwardPrefix[edge+1] += forwardCost
+			}
 			reversedPrefix[edge+1] = reversedPrefix[edge]
 			unavailablePrefix[edge+1] = unavailablePrefix[edge]
 			reverseCost, reachable := matrix.Distance(order[edge+1], order[edge])
@@ -51,8 +61,9 @@ func TwoOpt(matrix *distance.Matrix, initial Tour) (Tour, error) {
 					continue
 				}
 				oldRight, _ := matrix.Distance(order[right], order[right+1])
+				forwardInternal := forwardPrefix[right] - forwardPrefix[left+1]
 				reversedInternal := reversedPrefix[right] - reversedPrefix[left+1]
-				candidateCost := currentCost - oldLeft - oldRight + newLeft + newRight + reversedInternal
+				candidateCost := currentCost - oldLeft - oldRight + newLeft + newRight - forwardInternal + reversedInternal
 				if improves(candidateCost, bestCost) {
 					bestCost = candidateCost
 					bestLeft, bestRight = left, right

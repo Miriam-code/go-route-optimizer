@@ -1,0 +1,16 @@
+date: 2026-11-29T21:01:21+01:00
+go: go1.27.4
+os/arch: darwin/arm64
+cpus: 10
+maps: data/lyon-small.osm, data/lyon-medium.osm, data/lyon-large.osm
+pairs_per_map: 50
+client_counts: 5 8 10 12 20 50
+vehicles: 2 3 5
+demand_range: 1-10
+capacity: ceil(1.25 * total_demand / vehicles), at least the largest demand
+repeats: 5 (median time)
+exact_limit: 12 clients (Held-Karp)
+seed: 1
+reference: "exact" = Held-Karp optimum; "best-observed" = best heuristic tour (not necessarily optimal)
+units: distances in meters, times in microseconds
+skipped: 0

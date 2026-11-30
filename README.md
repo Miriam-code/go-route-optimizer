@@ -79,7 +79,11 @@ En cas de succès, la réponse JSON comprend `order` (dépôt en première et de
 | `internal/vrp` | VRP capacitaire : Clarke & Wright (économies, version parallèle). |
 | `internal/instance` | Génération reproductible de jeux de test et de réseaux en damier. |
 | `cmd/gen-instances` | Ligne de commande de génération des jeux de test. |
-| `data` | Réseaux synthétiques `.osm` et instances JSON générés. |
+| `internal/evaluation` | Banc d'essai : comparaisons, solution exacte de référence (Held-Karp), validation, export CSV. |
+| `cmd/optimizer` | Ligne de commande `benchmark`. |
+| `cmd/osm-extract` | Découpe d'un gros extrait OSM en carte routière d'une zone. |
+| `data` | Cartes de Lyon, réseaux synthétiques `.osm` et instances JSON générés. |
+| `results` | Résultats du banc d'essai (CSV et métadonnées). |
 | `web` | Interface Route Club, style, scripts et carte de démonstration. |
 | `rapport-algorithmes.md` | Démarche, choix, complexités, tests et résultats mesurés. |
 
@@ -102,6 +106,88 @@ go run ./cmd/gen-instances instance -map data/grid-25x25.osm -customers 60 -vehi
 | `grid-small.json` | `data/grid-10x10.osm` | 12 | 3 | 24 |
 | `grid-medium.json` | `data/grid-25x25.osm` | 60 | 6 | 68 |
 | `grid-tight.json` | `data/grid-25x25.osm` | 40 | 10 | 60 |
+
+## Ligne de commande
+
+`cmd/optimizer` propose les commandes de la spec (§7) : `route`, `tsp`, `vrp` et `benchmark` (voir « Banc d'essai »). `optimizer <commande> -h` liste les options.
+
+Un point est soit un identifiant de nœud OSM, soit des coordonnées `lat,lon`. Les coordonnées sont rattachées au nœud routier le plus proche à vol d'oiseau (`distance.Snap`, parcours linéaire des nœuds en O(V)), et la distance de rattachement est affichée. Deux points rattachés au même nœud sont refusés.
+
+```sh
+# Plus court chemin (Dijkstra ou A*) : chemin, distance, statut, nœuds explorés, temps
+go run ./cmd/optimizer route -map data/lyon-medium.osm -from 45.7578,4.8320 -to 45.7606,4.8597 -algorithm astar
+
+# TSP : plus proche voisin ou exact (Held-Karp, 16 clients max), amélioration facultative
+go run ./cmd/optimizer tsp -map data/grid-10x10.osm -depot 56 -stops 1,10,91,100 -improve 2-opt+or-opt
+go run ./cmd/optimizer tsp -map data/lyon-medium.osm -depot 45.7578,4.8320 -stops "45.7606,4.8597; 45.7676,4.8343; 45.7485,4.8467"
+
+# VRP capacitaire : clients "point:demande", Clarke & Wright, recherche locale facultative
+go run ./cmd/optimizer vrp -map data/grid-10x10.osm -depot 56 -customers 1:4,10:4,91:4,100:4 -vehicles 2 -capacity 8
+go run ./cmd/optimizer vrp -instance data/instances/grid-medium.json -improve local-search
+```
+
+| Option | Commandes | Valeurs |
+|---|---|---|
+| `-map` | toutes | Carte OSM XML. Avec `-instance`, la carte de l'instance est utilisée par défaut. |
+| `-algorithm` | `route` | `dijkstra` ou `astar` (par défaut). |
+| `-algorithm` | `tsp` | `nearest-neighbor` (par défaut) ou `exact`. |
+| `-improve` | `tsp` | `none`, `2-opt`, `or-opt` ou `2-opt+or-opt`. |
+| `-improve` | `vrp` | `none` ou `local-search` (2-opt puis Or-opt dans chaque tournée). |
+| `-instance` | `tsp`, `vrp` | Fichier JSON de `cmd/gen-instances` (dépôt, clients, demandes, flotte, capacité). Les options explicites l'emportent. |
+| `-vehicles`, `-capacity` | `vrp` | Taille de la flotte (0 = illimitée) et capacité de chaque véhicule. |
+| `-json` | `route`, `tsp`, `vrp` | Sortie JSON au lieu du texte. |
+| `-full-path` | `route` | Affiche tous les nœuds du chemin au lieu d'une version abrégée. |
+
+Les identifiants de nœuds peuvent être séparés par des virgules. Les coordonnées, elles, se séparent par des `;`.
+
+**Codes de sortie** : `0` succès ; `1` erreur (entrée invalide, nœud absent de la carte, fichier illisible) ; `2` entrée valide mais pas de solution. C'est le cas d'une destination inaccessible (par exemple à cause d'un sens unique), d'une tournée impossible ou d'un VRP irréalisable, avec la raison affichée (« 2 routes needed, 1 vehicles available »).
+
+## Données
+
+Les cartes réelles proviennent d'OpenStreetMap. © les contributeurs OpenStreetMap, données disponibles sous licence [ODbL](https://opendatacommons.org/licenses/odbl/).
+
+**Source** : extrait BBBike de Lyon (`Lyon.osm.gz`, OSM XML compressé, environ 135 Mo, 5,8 millions de nœuds), téléchargé le 29/11/2026 depuis [download.bbbike.org/osm/bbbike/Lyon](https://download.bbbike.org/osm/bbbike/Lyon/). Il couvre la zone `45.608,4.579` – `45.928,5.156`. Ce fichier dépasse la limite de GitHub : il n'est pas versionné (voir `.gitignore`), seules les cartes découpées le sont.
+
+**Cartes découpées** : `cmd/osm-extract` lit la source en flux (le `.gz` n'a pas besoin d'être décompressé), ne garde que les routes carrossables (même filtre que l'importeur) situées dans une zone, et coupe les routes qui sortent de la zone pour que chaque nœud référencé existe. La zone est donnée dans l'ordre sud,ouest,nord,est.
+
+```sh
+go run ./cmd/osm-extract -in data/Lyon.osm.gz -bbox 45.755,4.825,45.765,4.840 -out data/lyon-small.osm
+go run ./cmd/osm-extract -in data/Lyon.osm.gz -bbox 45.74,4.80,45.78,4.87   -out data/lyon-medium.osm
+go run ./cmd/osm-extract -in data/Lyon.osm.gz -bbox 45.72,4.79,45.80,4.90   -out data/lyon-large.osm
+```
+
+| Carte | Zone | Nœuds | Arcs | Taille |
+|---|---|---|---|---|
+| `lyon-small.osm` | Quartier de la Presqu'île, environ 1 km² | 1 635 | 1 859 | 344 Ko |
+| `lyon-medium.osm` | Centre-ville, environ 4,4 × 5,5 km | 25 702 | 37 030 | 4,6 Mo |
+| `lyon-large.osm` | Environ 8,9 × 8,6 km | 66 482 | 105 989 | 11 Mo |
+
+**Limites connues** : le découpage rectangulaire coupe des rues au bord de la zone et crée des impasses, parfois à sens unique. Certaines paires de nœuds n'ont donc pas de chemin, surtout sur la petite carte (15 paires sur 50 dans le banc d'essai). Les restrictions de virage et les tags conditionnels ne sont pas modélisés.
+
+## Banc d'essai
+
+```sh
+go run ./cmd/optimizer benchmark -maps data/lyon-small.osm,data/lyon-medium.osm,data/lyon-large.osm -out results
+```
+
+La commande compare, sur chaque carte :
+
+- **Dijkstra et A\*** sur les mêmes paires origine-destination tirées au hasard (`-pairs`, 50 par défaut). Les deux s'arrêtent à la cible (`shortestpath.DijkstraTo` et `AStar`) et comptent les nœuds explorés.
+- **Le TSP** : plus proche voisin seul, puis suivi de 2-opt, d'Or-opt, ou des deux, pour plusieurs nombres de clients (`-clients`). Jusqu'à `-exact-limit` clients (12 par défaut), l'optimum est calculé par Held-Karp et sert de référence. Au-delà, la référence est la meilleure tournée observée, qui n'est pas forcément optimale.
+- **Le VRP** : Clarke & Wright avec et sans 2-opt/Or-opt dans chaque tournée, pour plusieurs tailles de flotte (`-vehicles`). La capacité vaut `ceil(1,25 × demande totale / véhicules)`.
+
+Chaque temps est la médiane de `-repeats` exécutions (5 par défaut). Toutes les solutions sont revérifiées indépendamment (clients servis une fois, capacités, distances recalculées). La graine `-seed` fixe les paires, les clients et les demandes : les résultats sont reproductibles.
+
+Fichiers produits dans `results/` (distances en mètres, temps en microsecondes) :
+
+| Fichier | Contenu |
+|---|---|
+| `maps.csv` | Taille de chaque carte et temps d'import. |
+| `instances.csv` | Instances générées, temps de calcul de la matrice, paires inaccessibles. |
+| `shortest_paths.csv` | Une ligne par paire et par algorithme : distance, nœuds explorés, temps. |
+| `tsp.csv` | Une ligne par instance et par méthode : distance, référence, écart en %, temps, validité. |
+| `vrp.csv` | Une ligne par configuration et par méthode : distance, véhicules utilisés, charge maximale, réalisabilité, temps. |
+| `metadata.txt` | Date, version de Go, machine, paramètres, définition de la référence. |
 
 ## Tests
 
